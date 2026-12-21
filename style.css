@@ -160,7 +160,22 @@ header {
 }
 
 #previousWords {
-    margin-bottom: 20px;
+    margin-bottom: 4px;
+}
+
+#previousAnswerLetters {
+    min-height: 1.2em;
+    margin-bottom: 16px;
+    font-size: 2vw;
+    white-space: pre-wrap;
+}
+
+.letter-correct {
+    color: #00ff00;
+}
+
+.letter-incorrect {
+    color: #ff0000;
 }
 
 #output {
@@ -382,6 +397,10 @@ a {
 
     .incorrect {
         color: #ff0000;
+        font-size: 20px;
+    }
+
+    #previousAnswerLetters {
         font-size: 20px;
     }
 

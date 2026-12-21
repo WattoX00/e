@@ -43,9 +43,10 @@
         </header>
         <div id="outputContainer">
             <h3 id="previousWords"></h3>
+            <div id="previousAnswerLetters" aria-live="polite"></div>
             <div id="output"></div>
             <input type="text" id="userInput" autocomplete="off" placeholder="Enter your input" onkeydown="checkEnter()">
-            <a href="" id="showResultLink">Check Your Result</a>
+            <a href="" id="showResultLink" onclick="displayStoredWords()">Check Your Result</a>
         </div>
     
         <div id="footerContainer" class="active">
