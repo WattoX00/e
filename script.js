@@ -24,6 +24,14 @@ document.addEventListener('DOMContentLoaded', function () {
             toggleThemeButton.textContent = '🌙';
         }
     });
+    document.getElementById('menuToggle').addEventListener('click', toggleSlidingMenu);
+    document.getElementById('menuBackdrop').addEventListener('click', closeSlidingMenu);
+    document.getElementById('backToCategories').addEventListener('click', showTopicCategories);
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape') {
+            closeSlidingMenu();
+        }
+    });
     const footerContainer = document.getElementById('footerContainer');
     const footerArrow = document.getElementById('footerArrow');
     let isFooterVisible = true;
@@ -282,80 +290,127 @@ function displayStoredWords() {
 
 function selectDictionary(dictionaryUrl,fileName) {
     loadDictionary(dictionaryUrl);
-    toggleSlidingMenu()
-    welcomeMessage.innerHTML = directoryName+": "+fileName;
+    closeSlidingMenu();
+    document.getElementById('welcomeMessage').textContent = `${currentDirectoryName}: ${fileName}`;
 }
+
+let currentDirectoryName = '';
 
 function loadFileList() {
     const githubRepoUrl = 'https://api.github.com/repos/WattoX00/Eng_learning/contents/dictionaries';
-    
+    const fileList = document.getElementById('fileList');
+    fileList.replaceChildren();
+    showMenuStatus('Loading categories...');
+
     fetch(githubRepoUrl)
-    .then(response => response.json())
-    .then(data => {
-        const fileList = document.getElementById('fileList');
-        fileList.innerHTML = '';
-        
-        data.forEach(item => {
-            if (item.type === 'dir') {
-                const listItem = document.createElement('li');
-                const link = document.createElement('a');
-                link.href = '#' + item.name;
-                link.textContent = item.name;
-                listItem.appendChild(link);
-                fileList.appendChild(listItem);
+        .then(response => {
+            if (!response.ok) {
+                throw new Error(`Unable to load categories (${response.status})`);
             }
-        });
-        
-        fileList.querySelectorAll('a').forEach(link => {
-            link.addEventListener('click', () => {
-                const selectedDirectory = link.textContent;
-                loadTextFiles(selectedDirectory);
-                directoryName = selectedDirectory
+            return response.json();
+        })
+        .then(data => {
+            if (!Array.isArray(data)) {
+                throw new Error('The categories response was not a list');
+            }
+            const categories = data.filter(item => item.type === 'dir');
+            categories.forEach(item => {
+                const listItem = document.createElement('li');
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.textContent = item.name;
+                button.addEventListener('click', () => {
+                    currentDirectoryName = item.name;
+                    showTopics(item.name);
+                    loadTextFiles(item.name);
+                });
+                listItem.appendChild(button);
+                fileList.appendChild(listItem);
             });
+            showMenuStatus(categories.length ? '' : 'No categories are available.');
+        })
+        .catch(error => {
+            console.error('Error loading categories:', error);
+            showMenuStatus('Unable to load categories. Please try again.');
         });
-    })
 }
 
 function loadTextFiles(directory) {
-    const githubRepoUrl = `https://api.github.com/repos/WattoX00/Eng_learning/contents/dictionaries/${directory}`;
-    
+    const githubRepoUrl = `https://api.github.com/repos/WattoX00/Eng_learning/contents/dictionaries/${encodeURIComponent(directory)}`;
+    const textFileList = document.getElementById('textFileList');
+    textFileList.replaceChildren();
+    showMenuStatus('Loading topics...');
+
     fetch(githubRepoUrl)
-    .then(response => response.json())
-    .then(data => {
-        const textFileList = document.getElementById('textFileList');
-        textFileList.innerHTML = '';
-
-        data.forEach(item => {
-            if (item.type === 'file' && item.name.endsWith('.txt')) {
-                const listItem = document.createElement('li');
-                const link = document.createElement('a');
-                link.textContent = item.name;
-
-                link.onclick = function(event) {
-                    event.preventDefault();
-                    selectDictionary(item.download_url,item.name);
-                };
-
-                listItem.appendChild(link);
-                textFileList.appendChild(listItem);
+        .then(response => {
+            if (!response.ok) {
+                throw new Error(`Unable to load topics (${response.status})`);
             }
+            return response.json();
+        })
+        .then(data => {
+            if (!Array.isArray(data)) {
+                throw new Error('The topics response was not a list');
+            }
+            const topics = data.filter(item => item.type === 'file' && item.name.endsWith('.txt'));
+            topics.forEach(item => {
+                const listItem = document.createElement('li');
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.textContent = item.name;
+                button.addEventListener('click', () => selectDictionary(item.download_url, item.name));
+                listItem.appendChild(button);
+                textFileList.appendChild(listItem);
+            });
+            showMenuStatus(topics.length ? '' : 'No topics are available in this category.');
+        })
+        .catch(error => {
+            console.error('Error loading topics:', error);
+            showMenuStatus('Unable to load topics. Please try again.');
         });
-        
-        document.getElementById('textFilesContainer').style.display = 'block';
-    })
-    .catch(error => console.error('Error loading text files:', error));
+}
+
+function showTopicCategories() {
+    document.getElementById('topicCategories').hidden = false;
+    document.getElementById('textFilesContainer').hidden = true;
+    showMenuStatus('');
+}
+
+function showTopics(category) {
+    document.getElementById('topicCategories').hidden = true;
+    document.getElementById('textFilesContainer').hidden = false;
+    document.getElementById('selectedCategory').textContent = category;
+}
+
+function showMenuStatus(message) {
+    const menuStatus = document.getElementById('menuStatus');
+    menuStatus.textContent = message;
+    menuStatus.hidden = !message;
 }
 
 function toggleSlidingMenu() {
     const slidingMenu = document.getElementById('slidingMenu');
-    const menuToggle = document.getElementById('menuToggle');
-    menuToggle.innerHTML = "☰ Menu";
-    slidingMenu.style.left = "0px";
-    
-    slidingMenu.style.display = slidingMenu.style.display === 'none' ? 'block' : 'none';
-    if (slidingMenu.style.display === 'block') {
-        menuToggle.innerHTML = "X Close";
-        loadFileList();
+    if (slidingMenu.classList.contains('is-open')) {
+        closeSlidingMenu();
+        return;
     }
-    document.getElementById('textFilesContainer').style.display = 'none';
+
+    slidingMenu.classList.add('is-open');
+    slidingMenu.setAttribute('aria-hidden', 'false');
+    const menuToggle = document.getElementById('menuToggle');
+    menuToggle.setAttribute('aria-expanded', 'true');
+    menuToggle.textContent = '× Close';
+    document.getElementById('menuBackdrop').hidden = false;
+    showTopicCategories();
+    loadFileList();
+}
+
+function closeSlidingMenu() {
+    const slidingMenu = document.getElementById('slidingMenu');
+    slidingMenu.classList.remove('is-open');
+    slidingMenu.setAttribute('aria-hidden', 'true');
+    const menuToggle = document.getElementById('menuToggle');
+    menuToggle.setAttribute('aria-expanded', 'false');
+    menuToggle.textContent = '☰ Menu';
+    document.getElementById('menuBackdrop').hidden = true;
 }

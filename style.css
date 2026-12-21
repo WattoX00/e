@@ -210,17 +210,18 @@ header {
 }
 
 #menuToggle {
-    grid-row: 1;
-    grid-column: 1;
+    position: absolute;
+    top: 15px;
+    left: 15px;
     cursor: pointer;
     padding: 10px;
-    margin-top: 15px;
-    margin-left: 15px;
     z-index: 11;
     color: var(--menu-text);
+    background-color: var(--menu-bg);
     border: none;
     width: max-content;
     height: max-content;
+    font: inherit;
 }
 
 #menuToggle:hover {
@@ -232,35 +233,104 @@ header {
 #slidingMenu {
     position: fixed;
     top: 0;
-    width: 0;
-    height: 100%;
+    bottom: 0;
+    left: 0;
+    width: min(24rem, 88vw);
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    overflow-y: auto;
     background-color: var(--menu-bg);
     color: var(--menu-text);
     padding: 20px;
     z-index: 10;
-    transition: 1s ease;
-    animation: colorTransition 0.2s steps(100,end) forwards;
+    transform: translateX(-100%);
+    visibility: hidden;
+    transition: transform 0.25s ease, visibility 0.25s;
 }
-#fileList li{
+
+#slidingMenu.is-open {
+    transform: translateX(0);
+    visibility: visible;
+}
+
+.menu-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 9;
+    background: rgba(0, 0, 0, 0.45);
+}
+
+.menu-heading,
+.menu-subheading {
+    margin: 0;
+}
+
+.menu-list {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
     list-style: none;
-    padding: 10px;
-    margin-top: 40px;
-    z-index: 100;
 }
-#textFilesContainer{
-    z-index: 100;
+
+.menu-list li {
+    margin: 0;
+    padding: 0;
+}
+
+.menu-list a,
+.menu-list button,
+.menu-back-button {
+    display: block;
     width: 100%;
+    box-sizing: border-box;
+    padding: 12px;
+    border: 1px solid rgba(127, 127, 127, 0.35);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--menu-text);
+    text-align: left;
+    text-decoration: none;
+    font: inherit;
+    font-size: 1rem;
+    overflow-wrap: anywhere;
+    cursor: pointer;
 }
-#textFilesContainer li{
-    list-style: none;
-    margin: 0.7 vw;
-    padding: 5px;
-}
-#slidingMenu a:hover {
-    transition: 0.5s ease;
+
+.menu-list a:hover,
+.menu-list button:hover,
+.menu-back-button:hover {
     color: var(--i-bg);
     background-color: var(--i-text);
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 1);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.25);
+}
+
+.menu-back-button {
+    width: auto;
+}
+
+#topicCategories,
+#textFilesContainer {
+    min-height: 0;
+}
+
+#textFilesContainer:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+#textFileList {
+    overflow-y: auto;
+}
+
+#slidingMenu .credit {
+    position: static;
+    margin-top: auto;
+    padding-top: 16px;
+    font-size: 0.9rem;
 }
 
 a {
@@ -272,18 +342,6 @@ a {
     overflow: hidden;
 }
 
-@keyframes colorTransition {
-    to {
-        width: 100%;
-    }
-}
-
-.credit {
-    position: fixed;
-    bottom: 10px;
-    font-size: 15px;
-}
-
 .hidden-menu {
     display: none;
 }
@@ -293,9 +351,6 @@ a {
         flex-direction: column;
         align-items: center;
         padding: 20px 0;
-    }
-    #fileList li {
-    margin-top: 30px;
     }
     .footer-section {
         width: 100%;
@@ -330,21 +385,21 @@ a {
         font-size: 20px;
     }
 
-    a {
-        font-size: 5vw;
-    }
-
-    .credit {
-        color: #fff;
-        font-size: 15px;
-        position: fixed;
-        bottom: 20px;
-    }
-
     #wordCounter,
     #timer {
         margin-right: 10px;
         font-size: 20px;
+    }
+
+    #slidingMenu {
+        width: min(22rem, 88vw);
+        padding: 16px;
+    }
+
+    #menuToggle {
+        top: 8px;
+        left: 8px;
+        padding: 8px;
     }
 }
 

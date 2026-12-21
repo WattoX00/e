@@ -19,16 +19,21 @@
  </head>
  <body class="fade-target">
     <button id="toggleThemeButton">🌙</button>
-     <div id="menuToggle"  onclick="toggleSlidingMenu()">☰ Menu</div>
-        <div id="slidingMenu" style="display: none;">
-            <ul id="fileList">
-            </ul>
-            <div id="textFilesContainer" style="display: none;">
-                <ul id="textFileList" class="fade-target">
-                </ul>
-            </div>
-            <a href="https://github.com/WattoX00/Eng_learning" class="credit" target="_blank">Github Repo</a>
-        </div>
+     <button id="menuToggle" type="button" aria-controls="slidingMenu" aria-expanded="false">☰ Menu</button>
+        <div id="menuBackdrop" class="menu-backdrop" hidden></div>
+        <nav id="slidingMenu" aria-label="Learning topics" aria-hidden="true">
+            <h2 class="menu-heading">Topics</h2>
+            <p id="menuStatus" role="status" aria-live="polite" hidden></p>
+            <section id="topicCategories">
+                <ul id="fileList" class="menu-list"></ul>
+            </section>
+            <section id="textFilesContainer" aria-label="Topics" hidden>
+                <button id="backToCategories" class="menu-back-button" type="button">← All categories</button>
+                <h3 id="selectedCategory" class="menu-subheading"></h3>
+                <ul id="textFileList" class="menu-list"></ul>
+            </section>
+            <a href="https://github.com/WattoX00/Eng_learning" class="credit" target="_blank" rel="noopener noreferrer">Github Repo</a>
+        </nav>
         <header>    
             <div id="welcomeMessage">
                 <p>Click on the menu to explore available topics.</p>
@@ -58,4 +63,3 @@
         <script src="script.js"></script>
     </body>
  </html>
-
