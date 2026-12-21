@@ -50,18 +50,6 @@ document.addEventListener('DOMContentLoaded', function () {
         footerContainer.classList.toggle('active', isFooterVisible);
         footerArrow.classList.toggle('hidden', isFooterVisible);
     }
-    function displayStoredWords() {
-        const storedWords = JSON.parse(localStorage.getItem('storedWords')) || [];
-
-        const accuracyPercentage = ((correctCount / currentLineIndex) * 100).toFixed(2);
-
-        const resultsHTML = storedWords.map(word => {
-            return `<div class="${word.isCorrect ? 'correct' : 'incorrect'}">${word.hun} - ${word.eng}</div>`;
-        }).join('');
-
-        localStorage.removeItem('storedWords');
-    }
-
 });
     let lines;
     let currentLineIndexStorage = 0;
@@ -180,6 +168,7 @@ function processNextLine() {
         storedWords.push({
             hun: words[0].trim(),
             eng: expectedTranslation,
+            answer: userInput,
             isCorrect: isCorrect
         });
         localStorage.setItem('storedWords', JSON.stringify(storedWords));
@@ -223,10 +212,31 @@ function displayStoredWords() {
     const minutes = Math.floor(elapsedTimeInSeconds / 60);
     const seconds = elapsedTimeInSeconds % 60;
     let resultsHTML = '';
+    const differenceLegend = storedWords.some(word => !word.isCorrect)
+        ? '<p class="difference-legend">Crossed out = extra in your answer; highlighted = missing from your answer.</p>'
+        : '';
     storedWords.forEach((word, index) => {
         const wordNumber = index + 1;
-        const wordClass = word.isCorrect ? 'correct' : 'incorrect';
-        resultsHTML += `<div class="${wordClass}">${wordNumber}. ${word.hun} - ${word.eng}</div>`;
+        const statusClass = word.isCorrect ? 'correct' : 'incorrect';
+        const statusLabel = word.isCorrect ? 'Correct' : 'Missed';
+        const prompt = escapeHTML(word.hun);
+        const expected = escapeHTML(word.eng);
+
+        if (word.isCorrect) {
+            resultsHTML += `
+                <article class="result-item correct">
+                    <div class="result-heading"><span class="result-status" aria-label="${statusLabel}">✓</span>${wordNumber}. ${prompt} — ${expected}</div>
+                </article>`;
+            return;
+        }
+
+        const differences = highlightDifferences(word.answer || '', word.eng);
+        resultsHTML += `
+            <article class="result-item ${statusClass}">
+                <div class="result-heading"><span class="result-status" aria-label="${statusLabel}">✗</span>${wordNumber}. ${prompt}</div>
+                <div class="answer-comparison"><span class="answer-label">Correct:</span> ${differences.expected}</div>
+                <div class="answer-comparison"><span class="answer-label">You wrote:</span> ${differences.answer}</div>
+            </article>`;
     });
 
     const resultWindow = window.open('');
@@ -240,25 +250,87 @@ function displayStoredWords() {
                 background: rgb(36, 39, 41);
                 color: #fff;
                 font-family: Arial, sans-serif;
-                text-align: center;
-                padding: 20px;
+                margin: 0;
+                padding: 24px;
             }
 
             h1 {
                 color: #ffd700;
+                text-align: center;
             }
 
             .accuracy-info {
+                text-align: center;
                 margin-bottom: 20px;
             }
 
-            .correct {
-                color: #00ff00;
+            .difference-legend {
+                color: #c4cbd2;
+                text-align: center;
+            }
+
+            #resultContainer {
+                display: grid;
+                gap: 10px;
+                max-width: 760px;
+                margin: 0 auto;
+            }
+
+            .result-item {
+                padding: 12px 16px;
+                border-left: 4px solid;
+                border-radius: 6px;
+                background: rgba(255, 255, 255, 0.06);
+            }
+
+            .result-item.correct {
+                border-color: #31c66b;
+            }
+
+            .result-item.incorrect {
+                border-color: #ff6666;
+            }
+
+            .result-heading {
                 font-weight: bold;
             }
 
-            .incorrect {
-                color: #ff0000;
+            .correct .result-status {
+                color: #31c66b;
+            }
+
+            .incorrect .result-status {
+                color: #ff6666;
+            }
+
+            .result-status {
+                display: inline-block;
+                width: 1.5em;
+            }
+
+            .answer-comparison {
+                margin: 8px 0 0 1.5em;
+                overflow-wrap: anywhere;
+                line-height: 1.5;
+            }
+
+            .answer-label {
+                color: #c4cbd2;
+                font-size: 0.9em;
+                font-weight: bold;
+            }
+
+            .difference-removed {
+                color: #ff8585;
+                background: rgba(255, 102, 102, 0.16);
+                text-decoration: line-through;
+                text-decoration-thickness: 2px;
+            }
+
+            .difference-added {
+                color: #ffe16b;
+                background: rgba(255, 215, 0, 0.16);
+                font-weight: bold;
             }
         </style>
     `;
@@ -270,6 +342,7 @@ function displayStoredWords() {
             <br>Accuracy: ${accuracyPercentage}%
             <br>Elapsed Time: ${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}
         </div>
+        ${differenceLegend}
         <div id="resultContainer">${resultsHTML}</div>
     `;
     localStorage.removeItem('storedWords');
@@ -282,6 +355,89 @@ function displayStoredWords() {
     wordCounter.style.display = 'none'
     timer.style.display = 'none';
 }
+
+function escapeHTML(value) {
+    return String(value).replace(/[&<>"']/g, character => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+    })[character]);
+}
+
+function highlightDifferences(answer, expected) {
+    const answerCharacters = Array.from(answer);
+    const expectedCharacters = Array.from(expected);
+    const answerLength = answerCharacters.length;
+    const expectedLength = expectedCharacters.length;
+
+    if (answerLength * expectedLength > 40000) {
+        return {
+            answer: `<del class="difference-removed">${escapeHTML(answer)}</del>`,
+            expected: `<ins class="difference-added">${escapeHTML(expected)}</ins>`
+        };
+    }
+
+    const lcs = Array.from({ length: answerLength + 1 }, () => new Uint16Array(expectedLength + 1));
+    for (let answerIndex = answerLength - 1; answerIndex >= 0; answerIndex--) {
+        for (let expectedIndex = expectedLength - 1; expectedIndex >= 0; expectedIndex--) {
+            lcs[answerIndex][expectedIndex] = answerCharacters[answerIndex] === expectedCharacters[expectedIndex]
+                ? lcs[answerIndex + 1][expectedIndex + 1] + 1
+                : Math.max(lcs[answerIndex + 1][expectedIndex], lcs[answerIndex][expectedIndex + 1]);
+        }
+    }
+
+    const operations = [];
+    let answerIndex = 0;
+    let expectedIndex = 0;
+    while (answerIndex < answerLength || expectedIndex < expectedLength) {
+        if (answerIndex < answerLength && expectedIndex < expectedLength &&
+            answerCharacters[answerIndex] === expectedCharacters[expectedIndex]) {
+            operations.push({ type: 'same', character: answerCharacters[answerIndex] });
+            answerIndex++;
+            expectedIndex++;
+        } else if (answerIndex < answerLength &&
+            (expectedIndex === expectedLength || lcs[answerIndex + 1][expectedIndex] >= lcs[answerIndex][expectedIndex + 1])) {
+            operations.push({ type: 'removed', character: answerCharacters[answerIndex++] });
+        } else {
+            operations.push({ type: 'added', character: expectedCharacters[expectedIndex++] });
+        }
+    }
+
+    function renderSide(side) {
+        const visibleTypes = side === 'answer' ? ['same', 'removed'] : ['same', 'added'];
+        const differenceType = side === 'answer' ? 'removed' : 'added';
+        let html = '';
+        let text = '';
+        let isDifferent = false;
+
+        function flush() {
+            if (!text) return;
+            const escapedText = escapeHTML(text);
+            html += isDifferent
+                ? `<${side === 'answer' ? 'del' : 'ins'} class="difference-${differenceType}">${escapedText}</${side === 'answer' ? 'del' : 'ins'}>`
+                : escapedText;
+            text = '';
+        }
+
+        operations.forEach(operation => {
+            if (!visibleTypes.includes(operation.type)) return;
+            const operationIsDifferent = operation.type !== 'same';
+            if (text && operationIsDifferent !== isDifferent) flush();
+            isDifferent = operationIsDifferent;
+            text += operation.character;
+        });
+        flush();
+        return html;
+    }
+
+    return {
+        answer: renderSide('answer'),
+        expected: renderSide('expected')
+    };
+}
+
         function checkEnter() {
             if (event.key === 'Enter') {
                 processNextLine();

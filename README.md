@@ -27,7 +27,7 @@ If you find a bug or a typo, feel free to open an issue:
    - After selecting a topic, a timer and counter will start at the top right corner. A word will appear in the center with an input field below it. Enter the English translation and press 'Enter'. The program will proceed to the next word, displaying the correctness of the previous word in green or red.
 
 4. **Checking Results:**
-   - After completing all translations, a 'Check Result' button will appear. Click it to view your performance in a new tab.
+   - After completing all translations, a 'Check Result' button will appear. Click it to view your performance in a new tab. Missed answers show what you entered beside the expected translation, with the differing text highlighted.
 
 ## ❤️ Support
 
