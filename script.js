@@ -138,7 +138,7 @@ function displayContent(content) {
             } else if (previousLine) {
                 previousWordsDiv.classList.add('incorrect');
             }
-            document.getElementById('wordCounter').textContent = `${currentLineIndex + 1}/${correctCount}`;
+            document.getElementById('wordCounter').textContent = `${lines.length}/${currentLineIndex + 1}`;
         }
 
         function formatPreviousWords(line) {
